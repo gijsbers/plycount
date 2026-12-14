@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#18372f">
+  <meta name="description" content="plycount: add, update and verify PlyCount tags in large chess PGN files on Linux.">
+  <link rel="canonical" href="https://gijsbers.github.io/plycount/">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./style.css">
+  <title>plycount — PGN PlyCount tag utility</title>
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./">plycount</a>
+      <nav aria-label="Main navigation">
+        <a href="#examples">Examples</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/gijsbers/plycount">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="content" class="container">
+    <section class="intro" aria-labelledby="page-title">
+      <p class="kicker">PGN command-line utility for Linux</p>
+      <h1 id="page-title">plycount</h1>
+      <p>Add, update or verify <code>PlyCount</code> tags in PGN chess files. The program counts moves in the main line and processes large databases one game at a time.</p>
+    </section>
+
+    <section id="examples" class="section" aria-labelledby="examples-title">
+      <h2 id="examples-title">Examples</h2>
+      <div class="examples">
+        <div class="example-pane">
+          <h3>Add or update tags</h3>
+          <pre><code>plycount games.pgn games-counted.pgn
+plycount --limit 500 games.pgn first-500.pgn</code></pre>
+          <p>Write to a separate file. An existing output requires <code>--force</code>.</p>
+        </div>
+        <div class="example-pane">
+          <h3>Verify existing tags</h3>
+          <pre><code>plycount --verify games-counted.pgn
+plycount --verify --limit 500 games.pgn</code></pre>
+          <p>Reports missing, incorrect, invalid and duplicate tags. Exit status is 0 when all checked tags are correct, 1 for discrepancies.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="counting-title">
+      <h2 id="counting-title">What is counted?</h2>
+      <p class="facts">One move by one player is one ply. Comments, annotations and moves inside variations are excluded. For example, the following main line has four plies:</p>
+      <div class="terminal" aria-label="Example PGN and resulting PlyCount tag">
+        <div class="terminal-title">PGN example</div>
+        <pre><code><span class="pgn-tag">[PlyCount "4"]</span>
+
+1. e4 {King's pawn} e5
+(1... c5 2. Nf3) 2. Nf3 Nc6 1-0</code></pre>
+      </div>
+      <p class="note">plycount counts PGN move tokens; it does not check whether the moves are legal.</p>
+    </section>
+
+    <section id="install" class="section" aria-labelledby="install-title">
+      <h2 id="install-title">Build and install</h2>
+      <p class="facts">Requires a C99 compiler, <code>make</code> and a POSIX environment.</p>
+      <pre class="install-code"><code>git clone https://github.com/gijsbers/plycount.git
+cd plycount
+make
+make test
+make install PREFIX="$HOME/.local"</code></pre>
+      <p class="note">Ensure <code>~/.local/bin</code> is in your <code>PATH</code>. See <a href="https://github.com/gijsbers/plycount#readme">README</a> or <code>man plycount</code> for options. Input files are not changed in place. Licensed under GPL-3.0-only.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>plycount · GPL-3.0-only</span>
+      <span><a href="https://gijsbers.github.io/">All projects</a> · <a href="https://github.com/gijsbers/plycount">Source code</a></span>
+    </div>
+  </footer>
+</body>
+</html>
