@@ -1,4 +1,4 @@
-.TH PLYCOUNT 1 "October 2026" "plycount 1.0" "User Commands"
+.TH PLYCOUNT 1 "December 2026" "plycount 1.3" "User Commands"
 .SH NAME
 plycount \- add, update, or verify PlyCount tags in PGN chess databases
 .SH SYNOPSIS
@@ -8,34 +8,54 @@ plycount \- add, update, or verify PlyCount tags in PGN chess databases
 .br
 .B plycount --verify
 [\fIoptions\fR]
-.I INPUT
+.I INPUT [INPUT ...]
+.br
+.B plycount --in-place
+[\fIoptions\fR]
+.I INPUT [INPUT ...]
 .SH DESCRIPTION
 .B plycount
 is a command-line utility for chess games stored in Portable Game Notation
 (PGN) files and databases. It adds or updates the \fBPlyCount\fR tag for each
 selected game and can verify existing tags. It streams the PGN input, so large
 chess databases can be processed without loading the complete collection into
-memory. The input is never modified in place.
+memory. Input is read-only except that the explicit \fB--in-place\fR mode
+can replace the original pathname after successful processing.
 .SH OPTIONS
 .TP
 .B --verify
-Check \fBPlyCount\fR tags instead of writing an output file. Verification
-continues after ordinary tag discrepancies.
+Check \fBPlyCount\fR tags instead of writing an output file. Accepts one
+or more input files, reports per-file results, and continues after ordinary
+tag discrepancies. An error in one file does not prevent subsequent inputs
+from being checked.
+.TP
+.B --in-place
+Update one or more input files by replacing each original file atomically
+only if at least one selected game needs a changed tag. No temporary file is
+created for a file whose selected tags are already correct. Each input is
+handled independently. Cannot be combined with \fB--verify\fR or \fB--force\fR.
 .TP
 .B --limit N
-Process only the first \fIN\fR games encountered. \fIN\fR must be a positive
-decimal integer. In rewrite mode, only these games are written; in verify mode,
-only these games are checked.
+Process at most the first \fIN\fR games of each input file. \fIN\fR must be
+a positive decimal integer. In ordinary rewrite mode, only these games are
+written; in verify mode, only these games are checked. With \fB--in-place\fR,
+all later games are preserved exactly as they were.
 .TP
 .B --force
 Allow an existing output path to be replaced after successful processing.
-This option is valid only in rewrite mode.
+This option is valid only in ordinary rewrite mode.
+.TP
+.B --verbose
+Show individual per-game diagnostics and the earlier full-path report format.
+The default output is one concise status line per file; in multi-file mode
+consecutive inputs from the same directory share a heading and a final total
+is printed.
 .TP
 .B --version
 Print version information and exit.
 .TP
 .B --help, -h, -?
-Print usage information and exit.
+Print usage information and exit immediately, even when file operands follow.
 .SH "PLYCOUNT SEMANTICS"
 The count is the number of plies in the main line of a chess game as present in
 the PGN record's movetext. One move by one player is one ply. Recursive
@@ -50,9 +70,13 @@ Verify mode checks every selected game even when earlier games have
 discrepancies. A game is classified as correct, missing, mismatched, invalid,
 or duplicate. Duplicate tags are reported as the duplicate category.
 .PP
-At most 100 individual discrepancy diagnostics are printed. Further per-game
-diagnostics are suppressed, but checking continues, all category counters are
-maintained, and the final summary includes all selected games.
+By default, one concise summary is printed per file. Multiple inputs from
+the same directory share a directory heading and the run ends with totals.
+With \fB--verbose\fR, per-game details use the original full-path format.
+At most 100 individual discrepancy diagnostics per file are printed in verbose
+mode. Further per-game diagnostics are suppressed, but checking continues and
+all category counters are retained. The final exit code is 2 if any file has
+a processing error, otherwise 1 if any file contains discrepancies, otherwise 0.
 .SH "OUTPUT SAFETY"
 \fIINPUT\fR and \fIOUTPUT\fR must not identify the same file. Existing files are
 checked using file identity and resolved paths. An existing output is refused
@@ -61,6 +85,15 @@ unless \fB--force\fR is specified. The input is opened read-only.
 Rewrite output is first written to a uniquely created temporary file in the
 output directory. After processing and closing the stage successfully, it is
 renamed to \fIOUTPUT\fR. A failed run does not publish the staged output.
+.PP
+In-place processing checks for changes before allocating a temporary output
+file in the input directory. If no selected tag needs updating, the file,
+including its inode, is left unchanged. If an update is needed, it is written
+to the temporary file, and the original is replaced by rename only after
+success. It requires a regular file owned by the current user, not a symlink
+or a file with additional hard links. File mode and group are preserved;
+timestamps and other filesystem metadata can change. Multi-file updates are
+atomic per file, not as a group.
 .SH PROGRESS
 Long runs may report progress to standard error. Progress is throttled; its
 frequency is not a fixed interface guarantee.
@@ -84,13 +117,19 @@ plycount games.pgn games-counted.pgn
 Verify a PGN chess database:
 .PP
 .nf
-plycount --verify games-counted.pgn
+plycount --verify games-counted.pgn another.pgn
 .fi
 .PP
 Process only the first 500 games:
 .PP
 .nf
 plycount --limit 500 games.pgn first-500.pgn
+.fi
+.PP
+Update two files in place:
+.PP
+.nf
+plycount --in-place games1.pgn games2.pgn
 .fi
 .SH LIMITATIONS
 A single PGN game is limited to 64 MiB in memory. Game boundaries are detected
